@@ -1,16 +1,21 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
-use App\Http\Controllers\PelangganController;
+
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\RentalController;
 use App\Http\Controllers\DriverController;
 use App\Http\Controllers\LayananMaintenanceController;
+use App\Http\Controllers\MobilController;
 
 
-// Jika mengakses path /, arahkan ke /register
+// ==========================================
+// AUTHENTICATION
+// ==========================================
+
+// Halaman awal
 Route::get('/', function () {
     return redirect()->route('register');
 });
@@ -39,28 +44,70 @@ Route::get('/tes-koneksi', function () {
     }
 })->withoutMiddleware('web');
 
-// Route yang hanya bisa diakses setelah login
+
+// ==========================================
+// ROUTE SETELAH LOGIN
+// ==========================================
+
 Route::middleware(['auth'])->group(function () {
 
-    // Halaman Home
+    // HOME
     Route::get('/home', function () {
         return view('welcome');
     })->name('home');
 
-    // Detail mobil
+    // DETAIL MOBIL LAMA
     Route::get('/detail-mobil', function () {
         return view('detailMobil');
     })->name('mobil.detail');
 
-    // Logout
+    // LOGOUT
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
+
+
+    
+    // ==========================================
+    // MODUL ARMADA
+    // ==========================================
+
+    // Khusus Admin: CRUD Armada
+    Route::middleware(['role:admin'])->group(function () {
+
+        Route::get('/armada/create', [MobilController::class, 'create'])
+            ->name('armada.create');
+
+        Route::post('/armada', [MobilController::class, 'store'])
+            ->name('armada.store');
+
+        Route::get('/armada/{mobil}/edit', [MobilController::class, 'edit'])
+            ->name('armada.edit');
+
+        Route::put('/armada/{mobil}', [MobilController::class, 'update'])
+            ->name('armada.update');
+
+        Route::delete('/armada/{mobil}', [MobilController::class, 'destroy'])
+            ->name('armada.destroy');
+    });
+
+    // Admin dan Petugas: melihat mobil
+    Route::middleware(['role:admin,petugas'])->group(function () {
+
+        Route::get('/armada', [MobilController::class, 'index'])
+            ->name('armada.index');
+
+        Route::get('/armada/{mobil}', [MobilController::class, 'show'])
+            ->whereNumber('mobil')
+            ->name('armada.show');
+    });
+
 
 
     // ==========================================
     // MODUL PELANGGAN
     // ==========================================
 
+    // Admin dan Petugas
     Route::middleware(['role:admin,petugas'])->group(function () {
 
         Route::get('/pelanggan', [PelangganController::class, 'index'])
@@ -79,6 +126,7 @@ Route::middleware(['auth'])->group(function () {
             ->name('pelanggan.update');
     });
 
+    // Khusus Admin
     Route::middleware(['role:admin'])->group(function () {
 
         Route::delete('/pelanggan/{id}', [PelangganController::class, 'destroy'])
@@ -90,6 +138,7 @@ Route::middleware(['auth'])->group(function () {
     // MODUL PAKET RENTAL
     // ==========================================
 
+    // Admin dan Petugas
     Route::middleware(['role:admin,petugas'])->group(function () {
 
         Route::get('/rental', [RentalController::class, 'index'])
@@ -108,6 +157,7 @@ Route::middleware(['auth'])->group(function () {
             ->name('rental.update');
     });
 
+    // Khusus Admin
     Route::middleware(['role:admin'])->group(function () {
 
         Route::delete('/rental/{id}', [RentalController::class, 'destroy'])
@@ -119,6 +169,7 @@ Route::middleware(['auth'])->group(function () {
     // MODUL DRIVER
     // ==========================================
 
+    // Admin dan Petugas
     Route::middleware(['role:admin,petugas'])->group(function () {
 
         Route::get('/drivers', [DriverController::class, 'index'])
@@ -131,6 +182,7 @@ Route::middleware(['auth'])->group(function () {
             ->name('drivers.store');
     });
 
+    // Khusus Admin
     Route::middleware(['role:admin'])->group(function () {
 
         Route::delete('/drivers/{id}', [DriverController::class, 'destroy'])
@@ -142,14 +194,14 @@ Route::middleware(['auth'])->group(function () {
     // MODUL BENGKEL
     // ==========================================
 
-    // Admin dan Petugas: hanya melihat daftar layanan
+    // Admin dan Petugas: melihat layanan
     Route::middleware(['role:admin,petugas'])->group(function () {
 
         Route::get('/bengkel', [LayananMaintenanceController::class, 'index'])
             ->name('bengkel.index');
     });
 
-    // Khusus Admin: tambah, edit, update, hapus
+    // Khusus Admin: CRUD layanan
     Route::middleware(['role:admin'])->group(function () {
 
         Route::post('/bengkel', [LayananMaintenanceController::class, 'store'])
@@ -166,3 +218,13 @@ Route::middleware(['auth'])->group(function () {
     });
 
 });
+
+
+// ==========================================
+// API ENDPOINT (TANPA LOGIN)
+// ==========================================
+
+Route::get('/api/mobils', function () {
+    return \App\Models\Mobil::all();
+});
+
